@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My AI Chatbot</title>
+  <meta name="description" content="My AI Chatbot — a modern ChatGPT-inspired AI assistant supporting English, Tamil, Tanglish, coding, math, and AI/ML with local Ollama and API models." />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('my_ai_theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f0f12'/%3E%3Cpath d='M16 7l2.2 6.8L25 16l-6.8 2.2L16 25l-2.2-6.8L7 16l6.8-2.2L16 7z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Subtle ambient mesh for glassmorphism depth -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-orb orb-3"></div>
+  </div>
+
+  <!-- Mobile sidebar scrim -->
+  <div id="sidebarScrim" class="sidebar-scrim" aria-hidden="true"></div>
+
+  <div id="appShell" class="app-shell">
+    <!-- ========== SIDEBAR ========== -->
+    <aside id="sidebar" class="sidebar glass-panel" aria-label="Chat sidebar">
+      <div class="sidebar-top">
+        <button id="brandBtn" class="brand" type="button" title="My AI Chatbot — New Chat">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"></path>
+              <circle cx="19" cy="5" r="1.2" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>My AI Chatbot</strong>
+            <small id="sidebarSubtitle">Intelligent Assistant</small>
+          </span>
+        </button>
+
+        <button id="sidebarCloseBtn" class="icon-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+            <line x1="9" y1="4" x2="9" y2="20"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="newChatBtn" class="new-chat-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <span>New Chat</span>
+          <kbd class="kbd-hint">Ctrl+Shift+O</kbd>
+        </button>
+
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search conversations..."
+            autocomplete="off"
+            aria-label="Search conversations"
+          />
+          <button id="searchClearBtn" class="search-clear hidden" type="button" aria-label="Clear search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="history-section">
+        <div class="history-header">
+          <span>Chat History</span>
+          <span id="historyCount" class="count-pill">0</span>
+        </div>
+        <div id="chatHistoryList" class="chat-history-list" role="list">
+          <div class="history-loading">
+            <span class="mini-spinner"></span>
+            <span>Loading chats…</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button id="settingsBtn" class="footer-action-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span>Settings</span>
+          <span id="settingsStatusDot" class="status-dot dot-loading" title="Checking AI backend"></span>
+        </button>
+
+        <button id="profileBtn" class="profile-card" type="button" title="Edit user profile">
+          <div id="profileAvatar" class="avatar-circle">GU</div>
+          <div class="profile-info">
+            <strong id="profileName">Guest User</strong>
+            <small id="profileRole">Learner &amp; Builder</small>
+          </div>
+          <svg class="profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18l6-6-6-6"></path>
+          </svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ========== MAIN CONTENT ========== -->
+    <main class="main-area">
+      <!-- Top Glass Header -->
+      <header class="topbar glass-bar">
+        <div class="topbar-left">
+          <button id="sidebarOpenBtn" class="icon-btn" type="button" title="Toggle sidebar" aria-label="Toggle sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="6" x2="20" y2="6"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
+
+          <div class="title-group">
+            <h1 id="chatTitle" class="chat-title" title="Click to rename conversation">New Chat</h1>
+            <button id="modelPillBtn" class="model-pill" type="button" title="Configure AI model">
+              <span id="modelStatusDot" class="status-dot dot-loading"></span>
+              <span id="modelPillLabel">Connecting…</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9l6 6 6-6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="themeToggleBtn" class="icon-btn" type="button" title="Toggle light / dark mode" aria-label="Toggle light or dark mode">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+          </button>
+
+          <div class="dropdown-wrap">
+            <button id="downloadBtn" class="icon-btn" type="button" title="Download conversation" aria-label="Download conversation" aria-haspopup="true" aria-expanded="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </button>
+            <div id="downloadMenu" class="dropdown-menu glass-popover hidden" role="menu">
+              <div class="dropdown-title">Export Conversation</div>
+              <button class="dropdown-item" type="button" data-export="md" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+                <span>Markdown (.md)</span>
+              </button>
+              <button class="dropdown-item" type="button" data-export="txt" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+                <span>Plain Text (.txt)</span>
+              </button>
+              <button class="dropdown-item" type="button" data-export="json" role="menuitem">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"></path></svg>
+                <span>JSON Data (.json)</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="clearChatBtn" class="icon-btn danger-hover" type="button" title="Clear conversation" aria-label="Clear conversation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Chat Viewport -->
+      <section id="chatScroll" class="chat-scroll" aria-label="Conversation messages">
+        <div class="chat-container">
+          <!-- Welcome Screen -->
+          <div id="welcomeScreen" class="welcome-screen">
+            <div class="welcome-hero">
+              <div class="welcome-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"></path>
+                  <circle cx="19" cy="5" r="1.2" fill="currentColor" stroke="none"></circle>
+                </svg>
+              </div>
+              <h2 id="welcomeTitle">Hello, how can I help you today?</h2>
+              <p class="welcome-subtitle">
+                I'm <strong>My AI Chatbot</strong> — ready to help with coding, mathematics, AI/ML concepts, general knowledge, and conversations in <strong>English, தமிழ் &amp; Tanglish</strong>.
+              </p>
+
+              <div class="capability-chips">
+                <span class="chip">Python · Java · C · HTML/CSS</span>
+                <span class="chip">AI · ML · Deep Learning</span>
+                <span class="chip">Math Step-by-Step</span>
+                <span class="chip">English · தமிழ் · Tanglish</span>
+              </div>
+            </div>
+
+            <div class="prompt-grid">
+              <button class="prompt-card glass-card" type="button" data-prompt="Write a clean Python function to check if a number is prime, explain how it works, and show example outputs.">
+                <div class="prompt-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                </div>
+                <div class="prompt-text">
+                  <strong>Code &amp; Programming</strong>
+                  <span>Python, Java, C, HTML &amp; CSS examples</span>
+                </div>
+              </button>
+
+              <button class="prompt-card glass-card" type="button" data-prompt="Explain the difference between Artificial Intelligence, Machine Learning, and Deep Learning using a simple real-world analogy and a comparison table.">
+                <div class="prompt-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v2h1a3 3 0 0 1 3 3v2a3 3 0 0 1-3 3h-1v2a4 4 0 0 1-8 0v-2H7a3 3 0 0 1-3-3v-2a3 3 0 0 1 3-3h1V6a4 4 0 0 1 4-4z"></path></svg>
+                </div>
+                <div class="prompt-text">
+                  <strong>AI, ML &amp; Deep Learning</strong>
+                  <span>Clear concepts with analogies &amp; tables</span>
+                </div>
+              </button>
+
+              <button class="prompt-card glass-card" type="button" data-prompt="Solve the quadratic equation 2x^2 - 7x + 3 = 0 step by step using the quadratic formula, and verify both roots.">
+                <div class="prompt-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"></line><line x1="4" y1="15" x2="20" y2="15"></line><line x1="10" y1="3" x2="8" y2="21"></line><line x1="16" y1="3" x2="14" y2="21"></line></svg>
+                </div>
+                <div class="prompt-text">
+                  <strong>Mathematics Tutor</strong>
+                  <span>Step-by-step solving &amp; verification</span>
+                </div>
+              </button>
+
+              <button class="prompt-card glass-card" type="button" data-prompt="Machine Learning na enna? Beginner-ku puriyura maathiri simple Tanglish la explain pannunga with 2 real-life examples.">
+                <div class="prompt-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"></path></svg>
+                </div>
+                <div class="prompt-text">
+                  <strong>தமிழ் &amp; Tanglish Support</strong>
+                  <span>"Machine Learning na enna?"</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Messages List -->
+          <div id="messagesList" class="messages-list hidden" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Scroll to bottom floating pill -->
+      <button id="scrollBottomBtn" class="scroll-bottom-btn glass-popover hidden" type="button" aria-label="Scroll to latest message" title="Jump to latest">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12l7 7 7-7"></path>
+        </svg>
+      </button>
+
+      <!-- Bottom Composer -->
+      <div class="composer-wrap">
+        <div class="composer-inner">
+          <form id="composerForm" class="composer glass-composer" novalidate>
+            <textarea
+              id="messageInput"
+              rows="1"
+              placeholder="Message My AI Chatbot… (English, தமிழ், or Tanglish)"
+              aria-label="Message input"
+              maxlength="16000"
+            ></textarea>
+
+            <div class="composer-bar">
+              <div class="composer-tools">
+                <div class="lang-switch" role="group" aria-label="Response language preference">
+                  <button type="button" class="lang-chip active" data-lang="auto" title="Auto-match prompt language">Auto</button>
+                  <button type="button" class="lang-chip" data-lang="english" title="Reply in English">EN</button>
+                  <button type="button" class="lang-chip" data-lang="tamil" title="Reply in Tamil">தமிழ்</button>
+                  <button type="button" class="lang-chip" data-lang="tanglish" title="Reply in Tanglish">Tanglish</button>
+                </div>
+              </div>
+
+              <div class="composer-right">
+                <span class="composer-hint">Enter to send · Shift+Enter newline</span>
+                <button id="sendBtn" class="send-btn" type="submit" title="Send message" aria-label="Send message" disabled>
+                  <svg class="icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 19V5M5 12l7-7 7 7"></path>
+                  </svg>
+                  <svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="6" width="12" height="12" rx="2.5"></rect>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </form>
+          <p class="composer-disclaimer">
+            AI responses are generated by your selected model and may contain mistakes. Verify critical facts and code.
+          </p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========== SETTINGS MODAL ========== -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card glass-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsModalTitle">Settings</h2>
+          <p>Configure your AI model provider, behavior, and appearance.</p>
+        </div>
+        <button class="icon-btn modal-close" type="button" data-close-modal="settingsModal" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <form id="settingsForm" class="modal-body">
+        <div class="form-group">
+          <label>AI Provider</label>
+          <div class="segmented-control">
+            <button type="button" class="seg-btn active" data-provider="ollama">Ollama (Free Local)</button>
+            <button type="button" class="seg-btn" data-provider="openai">Cloud API (OpenAI-Compat)</button>
+          </div>
+        </div>
+
+        <!-- Ollama panel -->
+        <div id="ollamaConfigBox" class="provider-box">
+          <div class="status-banner" id="ollamaStatusBanner">
+            <span class="status-dot dot-loading"></span>
+            <span class="status-text">Checking local Ollama server…</span>
+            <button type="button" id="refreshModelsBtn" class="mini-btn">Refresh</button>
+          </div>
+
+          <div class="form-group">
+            <label for="ollamaModelSelect">Installed Ollama Model</label>
+            <select id="ollamaModelSelect" class="form-control">
+              <option value="qwen2.5:3b">qwen2.5:3b</option>
+            </select>
+            <small class="form-help">Run <code>ollama pull &lt;model&gt;</code> in your terminal to add more local models.</small>
+          </div>
+        </div>
+
+        <!-- OpenAI-compatible panel -->
+        <div id="openaiConfigBox" class="provider-box hidden">
+          <div class="status-banner" id="openaiStatusBanner">
+            <span class="status-dot dot-off"></span>
+            <span class="status-text">API key loaded securely from environment variables (<code>.env</code>).</span>
+          </div>
+
+          <div class="form-group">
+            <label for="openaiModelInput">Model Name</label>
+            <input id="openaiModelInput" type="text" class="form-control" placeholder="e.g. gpt-4o-mini, llama-3.3-70b-versatile, gemini-2.0-flash" />
+            <small class="form-help">Configure <code>OPENAI_API_KEY</code> (or <code>GROQ_API_KEY</code> / <code>GEMINI_API_KEY</code>) and optional <code>OPENAI_BASE_URL</code> in <code>.env</code>. Keys are never sent to the browser.</small>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="temperatureInput">Temperature: <strong id="tempValueLabel">0.70</strong></label>
+            <input id="temperatureInput" type="range" min="0" max="1.5" step="0.05" value="0.7" class="range-input" />
+            <small class="form-help">Lower = focused &amp; exact · Higher = creative</small>
+          </div>
+
+          <div class="form-group">
+            <label for="maxTokensInput">Max Response Tokens</label>
+            <input id="maxTokensInput" type="number" min="128" max="8192" step="128" value="2048" class="form-control" />
+            <small class="form-help">Maximum length of each AI reply (128–8192)</small>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="languageModeSelect">Default Language Style</label>
+            <select id="languageModeSelect" class="form-control">
+              <option value="auto">Auto (Match User Prompt)</option>
+              <option value="english">English</option>
+              <option value="tamil">Tamil (தமிழ்)</option>
+              <option value="tanglish">Tanglish</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="themeSelect">Appearance Theme</label>
+            <select id="themeSelect" class="form-control">
+              <option value="light">Light Mode (White + Dark Blocks)</option>
+              <option value="dark">Dark Mode</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="label-row">
+            <label for="systemPromptInput">System Prompt</label>
+            <button type="button" id="resetPromptBtn" class="text-btn">Reset default</button>
+          </div>
+          <textarea id="systemPromptInput" rows="4" class="form-control textarea-sm" placeholder="Instructions that shape your AI assistant…"></textarea>
+        </div>
+
+        <div class="danger-zone">
+          <div>
+            <strong>Clear All Chat History</strong>
+            <small>Permanently delete every saved conversation from the database.</small>
+          </div>
+          <button type="button" id="deleteAllChatsBtn" class="btn btn-danger-outline">Delete All</button>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="settingsModal">Cancel</button>
+          <button type="submit" id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== PROFILE MODAL ========== -->
+  <div id="profileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-card modal-sm glass-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="profileModalTitle">User Profile</h2>
+          <p>Personalize how My AI Chatbot greets you.</p>
+        </div>
+        <button class="icon-btn modal-close" type="button" data-close-modal="profileModal" aria-label="Close profile">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <form id="profileForm" class="modal-body">
+        <div class="profile-preview">
+          <div id="profileModalAvatar" class="avatar-circle avatar-lg">GU</div>
+          <div>
+            <strong id="profilePreviewName">Guest User</strong>
+            <small id="profilePreviewRole">Learner &amp; Builder</small>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="profileNameInput">Display Name</label>
+          <input id="profileNameInput" type="text" class="form-control" maxlength="60" placeholder="Your name" required />
+        </div>
+
+        <div class="form-group">
+          <label for="profileRoleInput">Role / Bio</label>
+          <input id="profileRoleInput" type="text" class="form-control" maxlength="80" placeholder="e.g. Student, Developer, Researcher" />
+        </div>
+
+        <div class="form-group">
+          <label for="profileEmailInput">Email (optional)</label>
+          <input id="profileEmailInput" type="email" class="form-control" maxlength="120" placeholder="you@example.com" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="profileModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== RENAME MODAL ========== -->
+  <div id="renameModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="renameModalTitle">
+    <div class="modal-card modal-sm glass-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="renameModalTitle">Rename Conversation</h2>
+          <p>Give this chat a memorable title.</p>
+        </div>
+        <button class="icon-btn modal-close" type="button" data-close-modal="renameModal" aria-label="Close rename dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+      <form id="renameForm" class="modal-body">
+        <div class="form-group">
+          <label for="renameInput">Conversation Title</label>
+          <input id="renameInput" type="text" class="form-control" maxlength="120" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="renameModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Title</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========== CONFIRM MODAL ========== -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card modal-xs glass-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="confirmTitle">Confirm Action</h2>
+          <p id="confirmMessage">Are you sure you want to proceed?</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="modal-footer modal-footer-tight">
+          <button type="button" class="btn btn-ghost" data-close-modal="confirmModal">Cancel</button>
+          <button type="button" id="confirmActionBtn" class="btn btn-danger">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/static/markdown.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
