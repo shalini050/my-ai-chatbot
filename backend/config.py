@@ -53,10 +53,34 @@ Style guidelines:
 - Be honest if something is uncertain; never invent facts.
 - Keep answers well-structured, accurate, and directly useful."""
 
+def _default_provider() -> str:
+    explicit = os.getenv("AI_PROVIDER", "").strip().lower()
+    if explicit in ("ollama", "openai"):
+        return explicit
+    if any(
+        os.getenv(k, "").strip()
+        for k in ("OPENAI_API_KEY", "AI_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY")
+    ):
+        return "openai"
+    return "ollama"
+
+
+def _default_openai_model() -> str:
+    explicit = os.getenv("OPENAI_MODEL", "").strip()
+    if explicit:
+        return explicit
+    if not os.getenv("OPENAI_API_KEY", "").strip() and not os.getenv("AI_API_KEY", "").strip():
+        if os.getenv("GROQ_API_KEY", "").strip():
+            return "llama-3.3-70b-versatile"
+        if os.getenv("GEMINI_API_KEY", "").strip():
+            return "gemini-2.0-flash"
+    return "gpt-4o-mini"
+
+
 DEFAULT_SETTINGS: Dict[str, str] = {
-    "provider": os.getenv("AI_PROVIDER", "ollama").strip().lower() or "ollama",
+    "provider": _default_provider(),
     "ollama_model": os.getenv("OLLAMA_MODEL", "qwen2.5:3b").strip() or "qwen2.5:3b",
-    "openai_model": os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini",
+    "openai_model": _default_openai_model(),
     "temperature": os.getenv("DEFAULT_TEMPERATURE", "0.7").strip() or "0.7",
     "max_tokens": os.getenv("DEFAULT_MAX_TOKENS", "2048").strip() or "2048",
     "system_prompt": DEFAULT_SYSTEM_PROMPT,
@@ -100,13 +124,14 @@ def get_env_config() -> Dict[str, object]:
     elif os.getenv("GEMINI_API_KEY", "").strip():
         api_key_source = "GEMINI_API_KEY"
 
+    default_host = "0.0.0.0" if os.getenv("PORT") else "127.0.0.1"
     return {
         "ollama_host": ollama_host,
         "openai_base_url": openai_base_url,
         "api_key": api_key,
         "api_key_configured": bool(api_key),
         "api_key_source": api_key_source,
-        "host": os.getenv("APP_HOST", "127.0.0.1").strip() or "127.0.0.1",
+        "host": os.getenv("APP_HOST", default_host).strip() or default_host,
         "port": int(os.getenv("APP_PORT", os.getenv("PORT", "8000"))),
         "context_message_limit": max(4, int(os.getenv("CONTEXT_MESSAGE_LIMIT", "24"))),
     }
